@@ -12,7 +12,6 @@ flowchart LR
         client["My desktop,<br/>laptop, phone"]
         server["Home server<br/>Debian 13 + Docker"]
         client -->|"SSH (keys only)<br/>and web apps<br/>over HTTPS"| server
-        server -->|"Alerts<br/>(self-hosted ntfy)"| client
     end
     home["Devices that use it for DNS"] -->|"DNS queries only"| server
     server -->|"Nightly: stop apps, snapshot, restart"| repo[("Encrypted backup repo<br/>on the server")]
@@ -38,8 +37,8 @@ flowchart LR
 | [Warracker](https://github.com/sassanix/Warracker) | Warranty and purchase tracker | Keeps receipts, prices, and warranty dates in one searchable place |
 | [SearXNG](https://github.com/searxng/searxng) | Private metasearch engine | Search without an account or profile tied to my queries |
 | [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) | DNS filtering for ads and trackers | Blocks at the DNS layer for every device on the network, with a details dashboard |
-| [ntfy](https://ntfy.sh) | Self-hosted push notifications | Alerts go to my phone without a third-party account, behind a login |
-| [Uptime Kuma](https://github.com/louislam/uptime-kuma) | Monitoring dashboard | Checks that each service is up and sends an alert when one isn't |
+| [What's Up Docker](https://github.com/getwud/wud) | Container update dashboard | Shows which apps have new versions and lets me apply one with a click; nothing updates on its own |
+| [Uptime Kuma](https://github.com/louislam/uptime-kuma) | Monitoring dashboard | Checks that each service is up |
 | [Grist](https://github.com/gristlabs/grist-core) | Self-hosted relational spreadsheet | Tables that link to each other, for tracking personal data like a games collection, without a third-party service |
 | [Wazuh](https://wazuh.com) | Open-source security monitoring (SIEM) | Collects security events from the server and my desktop, scores them against the CIS hardening benchmark, and turns raw logs into alerts. Details in [`docs/wazuh.md`](docs/wazuh.md) |
 | [Tailscale](https://tailscale.com) | Private mesh network (WireGuard-based) | The only way in: no open ports, reachable from anywhere I am |
@@ -54,14 +53,14 @@ Each app runs in its own Docker Compose stack, with its database kept off the ne
 - **HTTPS on the private network.** Web apps are served with valid certificates, even though only my own devices can reach them.
 - **Vendor phone-home turned off.** Grist's version checks and usage reporting are disabled in its configuration, and the log confirms telemetry is off. Its formula sandbox is enabled and tested: a formula that tries to list the server's files comes back empty.
 - **Host monitoring, with no default credentials.** Wazuh agents on the server and my desktop report to a manager that is reachable only over Tailscale. Its published demo passwords were replaced and its unused demo accounts deleted before the first start, and its ports are bound to specific addresses.
-- **Private by default notifications.** The ntfy server requires a login and denies everything else. The monitoring tool gets its own token that can only post to one topic.
+- **Updates are manual.** What's Up Docker reaches Docker through a socket proxy and only updates when I click. That still gives it root-equivalent control of the host, so its login and private-only access matter.
 - **Clean build of used hardware.** The refurbished machine was wiped and reinstalled from a verified image, not trusted as received.
 - **Measured, not assumed.** I audit the server with [Lynis](https://cisofy.com/lynis/), an open-source security auditing tool. The baseline hardening index was 66 out of 100, and I recorded it before changing anything so later fixes can be compared against it.
 - **Secrets stay out of the repo.** Credentials live in untracked `.env` files and a password manager.
 
 ## Monitoring and alerts
 
-Uptime Kuma checks every app each minute, plus a real DNS lookup against AdGuard Home, not just whether its web page loads. Checks retry a few times before alerting so a restart doesn't cause a false alarm. Alerts go through the self-hosted ntfy server to my phone, and I tested them by stopping an app and watching the alert and the recovery message arrive.
+Uptime Kuma checks every app each minute, plus a real DNS lookup against AdGuard Home, not just whether its web page loads. Checks retry a few times before marking an app down so a restart doesn't cause a false alarm. Phone alerts are currently off: I removed the self-hosted ntfy server because delivery to my iPhone was unreliable, and a replacement is on the roadmap.
 
 ## Backups (3-2-1)
 
@@ -77,7 +76,7 @@ New apps are picked up automatically: the script backs up the whole app folder t
 
 ## Updating apps
 
-Each app's data lives in a folder outside the container, so an update is only a new image: pull it, recreate the container, then check that the app loads and its monitor is green. I update right after a good nightly backup, so there is always a snapshot from before the change to roll back to. Pinning each app to an exact version, so an update is a deliberate edit and not whatever "latest" happens to be, is on the roadmap.
+Each app's data lives in a folder outside the container, so an update is only a new image. What's Up Docker lists what is out of date, and I apply updates one at a time from its web page or with `docker compose pull && docker compose up -d`, after a good nightly backup, then check that the app loads and its monitor is green. I read release notes first for apps with databases, and upgrade Wazuh by hand using its own guide. Pinning every app to an exact version is on the roadmap.
 
 ## Lessons learned
 
@@ -86,7 +85,7 @@ Each app's data lives in a folder outside the container, so an update is only a 
 - **Make recovery boring.** Automating the backup, the restart, and the off-site copy means it works without me remembering to do it.
 - **Boot order matters.** After an unplanned restart, the DNS container failed to start because it tried to bind to the Tailscale address before that address existed. Docker now waits for the address before starting anything ([`scripts/server/`](scripts/server/)).
 - **Check what is actually answering.** My first DNS test looked fine, but the answers were coming from my VPN client, which overrides DNS, and not from my server. Reading the `SERVER:` line of a `dig` result settled it. Filtering only covers devices that really use it.
-- **Deny-by-default catches typos.** ntfy topic names are case-sensitive, and a mis-capitalized topic was refused with a 403, which confirmed the access rules were doing their job. Fixing the name fixed the alert.
+- **Delivered is not the same as received.** My self-hosted ntfy server stored the messages, but my iPhone did not reliably show them. An alert path only counts if it reaches the device, so I removed it.
 - **Vendor defaults are published credentials.** Wazuh's Docker deployment ships demo accounts with passwords that are in its public documentation. Changing them before the first start was simpler and safer than changing them on a running stack, and I deleted the demo users I didn't need.
 - **A first scan is a baseline, not an alarm.** The first CIS benchmark run scored the server at 45% and raised about 150 alerts. They were hardening gaps, mostly the audit daemon not being set up, not an intrusion. One failure looked wrong, so I checked it by hand and it was a false positive.
 - **Check disk after a new stack's first start.** Disk use jumped from 5% to 15% in an afternoon. Per-folder checks showed it was one Docker volume: Wazuh's vulnerability database, about 13 GB. Expected, not an incident, but worth knowing before it surprises me, and a reminder that Docker volumes are not in the backup.
@@ -98,7 +97,8 @@ Each app's data lives in a folder outside the container, so an update is only a 
 - Roll AdGuard Home out to the whole home network, with a fallback resolver so a server outage doesn't take down DNS
 - Work through the Lynis findings by risk, then re-run the audit to show a before-and-after score
 - Install and tune `auditd` and fix the SSH findings, then re-run the CIS scan for a before-and-after score
-- Send Wazuh alerts to ntfy, and turn on file integrity monitoring on the desktop agent
+- Pick a new notification service, then send Uptime Kuma, update, and Wazuh alerts to it
+- Turn on file integrity monitoring on the desktop Wazuh agent
 - Backup monitoring in Uptime Kuma, so a failed or missed backup sends an alert
 - An outside check that alerts me if the whole server goes down, since monitoring on the server can't report its own outage
 - Tighter access rules for the private network (tagged devices, least privilege)
@@ -110,7 +110,7 @@ Each app's data lives in a folder outside the container, so an update is only a 
 ```
 README.md            this overview
 docs/                longer write-ups (Wazuh)
-compose/             sanitized example Docker Compose files (AdGuard Home, ntfy, Uptime Kuma, Grist)
+compose/             sanitized example Docker Compose files (AdGuard Home, Uptime Kuma, Grist, What's Up Docker)
 scripts/server/      nightly backup script and timer, the Docker start-order fix, and the Wazuh first-start hardening script
 scripts/desktop/     pull-and-upload script and its systemd timer
 ```

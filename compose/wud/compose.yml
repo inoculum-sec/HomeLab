@@ -1,0 +1,44 @@
+# What's Up Docker (WUD): shows which containers have updates. Sanitized example.
+# Updates are applied only when clicked in the web UI (AUTO=false).
+# Note: POST=1 lets WUD change containers, which is root-equivalent on the host,
+# even through the socket proxy. Keep the UI private and use a strong password.
+# Replace USER with the server account that owns the app folders.
+services:
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      EVENTS: 1
+      NETWORKS: 1
+      POST: 1
+      DELETE: 1
+      ALLOW_RESTARTS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [socket]
+
+  wud:
+    image: getwud/wud:9.9.0
+    container_name: wud
+    restart: unless-stopped
+    depends_on: [socket-proxy]
+    env_file: ./wud.env # untracked; see .env.example
+    environment:
+      TZ: America/New_York
+      WUD_WATCHER_LOCAL_HOST: socket-proxy
+      WUD_WATCHER_LOCAL_PORT: 2375
+      WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_AUTO: "false"
+      WUD_TRIGGER_DOCKERCOMPOSE_LOCAL_BACKUP: "true"
+    ports:
+      - 127.0.0.1:8094:3000
+    volumes:
+      - ./store:/store
+      # Same path inside and outside, so WUD can find and edit the Compose files
+      - /home/USER/docker:/home/USER/docker
+    networks: [socket, default]
+
+networks:
+  socket:
+    internal: true
