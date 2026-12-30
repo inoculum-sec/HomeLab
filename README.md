@@ -92,18 +92,6 @@ Each app's data lives in a folder outside the container, so an update is only a 
 - **Agent and manager versions have an order.** An agent can match the manager or be older, never newer, so the agents are pinned and upgraded after the manager.
 - **Containers inherit DNS settings at start.** After a restart, SearXNG came up unable to resolve names, and recreating the container restored it.
 
-## Roadmap
-
-- Roll AdGuard Home out to the whole home network, with a fallback resolver so a server outage doesn't take down DNS
-- Work through the Lynis findings by risk, then re-run the audit to show a before-and-after score
-- Install and tune `auditd` and fix the SSH findings, then re-run the CIS scan for a before-and-after score
-- Pick a new notification service, then send Uptime Kuma, update, and Wazuh alerts to it
-- Turn on file integrity monitoring on the desktop Wazuh agent
-- Backup monitoring in Uptime Kuma, so a failed or missed backup sends an alert
-- An outside check that alerts me if the whole server goes down, since monitoring on the server can't report its own outage
-- Tighter access rules for the private network (tagged devices, least privilege)
-- Pinned container versions and a scheduled update routine
-- More self-hosted apps
 
 ## Repository layout
 
