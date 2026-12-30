@@ -92,7 +92,7 @@ Alerts are deleted after 30 days by an Index State Management policy, created in
 
 ## Monitoring the monitor
 
-Uptime Kuma watches the dashboard and the agent port, so a Wazuh outage sends the same ntfy alert as any other app.
+Uptime Kuma watches the dashboard and the agent port, so a Wazuh outage shows there like any other app (phone alerts are currently off).
 
 ## Disk footprint
 
