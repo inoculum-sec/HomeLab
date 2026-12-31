@@ -2,7 +2,7 @@
 
 A small, security-minded home server that I built and run to host my own private software and open source if possible.
 
-Nothing is exposed to the public internet. Apps are reachable only over a private network using Tailscale. The one service that also answers on my home network is DNS filtering.
+No inbound ports are exposed to the public internet. Apps are reachable only over a private network using Tailscale. The one service that also answers on my home network is DNS filtering.
 
 ## Architecture
 
@@ -33,7 +33,8 @@ flowchart LR
 
 | Service | What it is | Why I run it |
 |---|---|---|
-| [AFFiNE](https://github.com/toeverything/AFFiNE) | Self-hosted notes and knowledge base | A private and secure alternative to Notion, where the data is on my own disk |
+| [Obsidian](https://obsidian.md) | Markdown notes app (runs on my devices; free but not open source) | Notes are plain text files that I own, with no account needed |
+| [Syncthing](https://syncthing.net) | Peer-to-peer file sync | Keeps the notes folder in step between my desktop and the server, keeping old versions of files changed elsewhere |
 | [Warracker](https://github.com/sassanix/Warracker) | Warranty and purchase tracker | Keeps receipts, prices, and warranty dates in one searchable place |
 | [SearXNG](https://github.com/searxng/searxng) | Private metasearch engine | Search without an account or profile tied to my queries |
 | [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) | DNS filtering for ads and trackers | Blocks at the DNS layer for every device on the network, with a details dashboard |
@@ -41,13 +42,14 @@ flowchart LR
 | [Uptime Kuma](https://github.com/louislam/uptime-kuma) | Monitoring dashboard | Checks that each service is up |
 | [Grist](https://github.com/gristlabs/grist-core) | Self-hosted relational spreadsheet | Tables that link to each other, for tracking personal data like a games collection, without a third-party service |
 | [Wazuh](https://wazuh.com) | Open-source security monitoring (SIEM) | Collects security events from the server and my desktop, scores them against the CIS hardening benchmark, and turns raw logs into alerts. Details in [`docs/wazuh.md`](docs/wazuh.md) |
-| [Tailscale](https://tailscale.com) | Private mesh network (WireGuard-based) | The only way in: no open ports, reachable from anywhere I am |
+| [Tailscale](https://tailscale.com) | Private mesh network (WireGuard-based) | How I reach the apps and SSH: no open ports, reachable from anywhere I am |
 
 Each app runs in its own Docker Compose stack, with its database kept off the network. App ports are bound to localhost and published to my devices through Tailscale Serve, which provides HTTPS with real certificates. Sanitized example configs are in [`compose/`](compose/).
 
 ## Security approach
 
 - **No public exposure.** Apps listen on localhost only and reach my devices through Tailscale. The only thing listening on my home network is DNS filtering, bound to a specific address, which is what lets home devices use it.
+- **One deliberate path outside Tailscale.** Syncthing's file sync can travel over its encrypted relays. It opens no inbound ports, only accepts devices I have approved, and its admin page stays on the private network.
 - **Hardened remote access.** SSH uses keys only, with passwords and root login disabled, and it is allowed only over the private network interface.
 - **Default-deny firewall.** Incoming traffic is blocked unless a rule allows it. Because Docker publishes ports around the firewall, every port is bound to a specific address, and I check what is listening after each change.
 - **HTTPS on the private network.** Web apps are served with valid certificates, even though only my own devices can reach them.
@@ -98,7 +100,7 @@ Each app's data lives in a folder outside the container, so an update is only a 
 ```
 README.md            this overview
 docs/                longer write-ups (Wazuh)
-compose/             sanitized example Docker Compose files (AdGuard Home, Uptime Kuma, Grist, What's Up Docker)
+compose/             sanitized example Docker Compose files (AdGuard Home, Uptime Kuma, Grist, What's Up Docker, Syncthing)
 scripts/server/      nightly backup script and timer, the Docker start-order fix, and the Wazuh first-start hardening script
 scripts/desktop/     pull-and-upload script and its systemd timer
 ```

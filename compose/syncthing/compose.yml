@@ -1,0 +1,18 @@
+# Syncthing: syncs the Obsidian notes folder between my devices and the server. Sanitized example.
+# Only the admin page is published, on localhost, and reached through Tailscale Serve.
+# Set a GUI username and password on first start.
+# No sync ports are published: devices connect through Syncthing's encrypted relays.
+# Set PUID and PGID to the account that owns the app folders.
+services:
+  syncthing:
+    image: syncthing/syncthing:2
+    container_name: syncthing
+    hostname: home-server
+    restart: unless-stopped
+    environment:
+      PUID: 1000
+      PGID: 1000
+    volumes:
+      - ./data:/var/syncthing
+    ports:
+      - 127.0.0.1:8384:8384
