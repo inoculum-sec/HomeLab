@@ -33,7 +33,7 @@ flowchart LR
 
 | Service | What it is | Why I run it |
 |---|---|---|
-| [Obsidian](https://obsidian.md) | Markdown notes app (runs on my devices; free but not open source) | Notes are plain text files that I own, with no account needed |
+| [Obsidian](https://obsidian.md) | Markdown notes app (runs on my devices | Notes are plain text files that I own, with no account needed |
 | [Syncthing](https://syncthing.net) | Peer-to-peer file sync | Keeps the notes folder in step between my desktop and the server, keeping old versions of files changed elsewhere |
 | [Warracker](https://github.com/sassanix/Warracker) | Warranty and purchase tracker | Keeps receipts, prices, and warranty dates in one searchable place |
 | [SearXNG](https://github.com/searxng/searxng) | Private metasearch engine | Search without an account or profile tied to my queries |
