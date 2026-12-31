@@ -2,7 +2,7 @@
 
 A small, security-minded home server that I built and run to host my own private software and open source if possible.
 
-Nothing is exposed to the public internet. Apps are reachable only over a private network using Tailscale. The one service that also answers on my home network is DNS filtering.
+No inbound ports are exposed to the public internet. Apps are reachable only over a private network using Tailscale. The one service that also answers on my home network is DNS filtering.
 
 ## Architecture
 
@@ -42,7 +42,7 @@ flowchart LR
 | [Uptime Kuma](https://github.com/louislam/uptime-kuma) | Monitoring dashboard | Checks that each service is up |
 | [Grist](https://github.com/gristlabs/grist-core) | Self-hosted relational spreadsheet | Tables that link to each other, for tracking personal data like a games collection, without a third-party service |
 | [Wazuh](https://wazuh.com) | Open-source security monitoring (SIEM) | Collects security events from the server and my desktop, scores them against the CIS hardening benchmark, and turns raw logs into alerts. Details in [`docs/wazuh.md`](docs/wazuh.md) |
-| [Tailscale](https://tailscale.com) | Private mesh network (WireGuard-based) | The only way in: no open ports, reachable from anywhere I am |
+| [Tailscale](https://tailscale.com) | Private mesh network (WireGuard-based) | How I reach the apps and SSH: no open ports, reachable from anywhere I am |
 
 Each app runs in its own Docker Compose stack, with its database kept off the network. App ports are bound to localhost and published to my devices through Tailscale Serve, which provides HTTPS with real certificates. Sanitized example configs are in [`compose/`](compose/).
 
